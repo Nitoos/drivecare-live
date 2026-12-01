@@ -56,13 +56,13 @@ fi
 
 # ── 3. IAM bindings (project-level, least-privilege) ──────────────────────
 step "Granting project-level IAM roles to $SA_NAME"
+# secretmanager.secretAccessor is bound per-secret in step 7 (not project-wide).
+# artifactregistry.reader is bound per-repository in step 6 (not project-wide).
 for ROLE in \
   roles/datastore.user \
-  roles/secretmanager.secretAccessor \
   roles/aiplatform.user \
   roles/logging.logWriter \
-  roles/monitoring.metricWriter \
-  roles/artifactregistry.reader; do
+  roles/monitoring.metricWriter; do
   gcloud projects add-iam-policy-binding "$PROJECT" \
     --member="serviceAccount:$SA_EMAIL" \
     --role="$ROLE" \
