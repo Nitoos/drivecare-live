@@ -92,7 +92,7 @@ The frontend is served by the backend. Open **http://localhost:8080**.
 
 1. Open the app in Chrome
 2. Click **Get Started (Demo)** on the login screen
-3. Enter the demo passphrase when prompted (shared separately — not stored in this repo)
+3. Enter the demo passphrase when prompted: **`BuildWithGemini`**
 4. Allow microphone access when prompted
 5. Click the mic button (or press **Space**) and start talking
 
