@@ -96,18 +96,97 @@ The frontend is served by the backend. Open **http://localhost:8080**.
 4. Allow microphone access when prompted
 5. Click the mic button (or press **Space**) and start talking
 
-**Example voice flows to test:**
-
-| What you say | What happens |
-|---|---|
-| "Engine light aa rahi hai" | Looks up the warning in the vehicle manual |
-| "Nearby mechanic dhundho" | Searches Google Maps for repair shops |
-| "Service book karo" | Proposes a workshop slot, asks for confirmation |
-| "Roadside help chahiye" | Dispatches assistance, returns a ticket ID |
-| *(upload a photo)* "Damage dekho" | Analyses the image with Gemini Vision |
-| "Find me an EV charger" | Searches for nearby charging stations |
-
 **Keyboard shortcuts:** `Space` = toggle mic · `Esc` = end session
+
+---
+
+## What You Can Ask DriveCare
+
+DriveCare understands natural speech — speak the way you normally would. No commands, no keywords. Below are the capabilities with example phrases in English, Hinglish, and Tanglish.
+
+### Warning Lights & Manual Lookup
+
+Ask about any dashboard warning light or owner manual question. DriveCare reads from the vehicle manual and explains what it means in plain language.
+
+| English | Hinglish | Tanglish |
+|---|---|---|
+| "My engine warning light is on" | "Engine light aa rahi hai, kya karu?" | "Engine light vandhuchu, enna pannanum?" |
+| "What does the tyre pressure light mean?" | "Tyre pressure wala light kya hota hai?" | "Tyre pressure light enna solluchu?" |
+| "How often should I change the engine oil?" | "Engine oil kitne din mein change karna chahiye?" | "Engine oil evvalavu naalla maathanum?" |
+| "What does the battery warning symbol mean?" | "Battery light aa rahi hai, kya problem hai?" | "Battery light vandhuchu, enna achu?" |
+
+### Finding a Mechanic or Garage
+
+DriveCare searches Google Maps for nearby repair shops, reads out the top results with ratings and distance, and can simulate calling a workshop on your behalf.
+
+| English | Hinglish | Tanglish |
+|---|---|---|
+| "Find me a mechanic nearby" | "Paas mein mechanic dhundho" | "Paakathula mechanic irukka?" |
+| "My car won't start, I need a garage" | "Gaadi start nahi ho rahi, garage chahiye" | "Car start agala, garage vennum" |
+| "Find a tyre puncture shop near me" | "Tyre puncture wala dhundho" | "Tyre puncture shop paaru" |
+| "Call the first mechanic" | "Pehle wale mechanic ko call karo" | "First mechanic-ku call pannu" |
+
+### Roadside Assistance
+
+DriveCare dispatches roadside help using your GPS location. It confirms the landmark before dispatching to make sure help goes to the right place.
+
+| English | Hinglish | Tanglish |
+|---|---|---|
+| "I need roadside assistance" | "Roadside help chahiye" | "Roadside help vennum" |
+| "My car broke down on the highway" | "Gaadi highway pe band ho gayi" | "Highway-la car break down aachu" |
+| "I had an accident, please send help" | "Accident ho gaya, help bhejo" | "Accident aachu, help anuppu" |
+| "I have a flat tyre, can't move" | "Tyre puncture ho gaya, gaadi nahi chal rahi" | "Tyre puncture, car move agala" |
+
+### Service Booking
+
+Book a service appointment at an authorised workshop. DriveCare proposes a slot, confirms the details with you, and returns a booking reference.
+
+| English | Hinglish | Tanglish |
+|---|---|---|
+| "Book a service for my car" | "Service book karo" | "Service book pannu" |
+| "Schedule the 10,000 km service" | "10,000 km service schedule karo" | "10,000 km service schedule pannu" |
+| "I need an oil change appointment" | "Oil change ke liye appointment chahiye" | "Oil change appointment vennum" |
+| "Book the next available slot at the workshop" | "Workshop mein next slot book karo" | "Workshop-la next slot book pannu" |
+
+### Insurance Claims
+
+Start an insurance claim after an accident. DriveCare collects the details, uses your GPS location, and returns a claim reference number.
+
+| English | Hinglish | Tanglish |
+|---|---|---|
+| "File an insurance claim" | "Insurance claim karna hai" | "Insurance claim pannum" |
+| "I had an accident, help me file a claim" | "Accident ho gaya, claim file karo" | "Accident aachu, claim file pannu" |
+| "My car was damaged in a flood, what do I do?" | "Flood mein gaadi damage ho gayi" | "Flood-la car damage aachu" |
+
+### EV Charging Stations
+
+Find nearby EV charging stations with plug type, availability, and distance.
+
+| English | Hinglish | Tanglish |
+|---|---|---|
+| "Find an EV charger near me" | "EV charger kahan hai?" | "EV charger paakathula irukka?" |
+| "Where can I charge my Nexon EV?" | "Nexon EV charge karne ki jagah bata" | "Nexon EV charge pannura place sollu" |
+| "Is there a fast charger nearby?" | "Fast charger nearby hai kya?" | "Fast charger paakathula irukka?" |
+
+### Damage Photo Analysis
+
+Upload a photo of vehicle damage from the camera button (📷). DriveCare uses Gemini Vision to assess severity and recommend next steps.
+
+| English | Hinglish | Tanglish |
+|---|---|---|
+| *(after uploading)* "What's the damage?" | *(photo upload kar ke)* "Kitna damage hua?" | *(photo upload pannitu)* "Enna damage?" |
+| "Is it safe to drive with this damage?" | "Kya gaadi drive kar sakte hain?" | "Drive panna safe-aa?" |
+| "How serious is this scratch?" | "Yeh scratch kitna serious hai?" | "Scratch evvalavu serious?" |
+
+### Language Switching
+
+DriveCare automatically mirrors your language. You can also switch at any time:
+
+- Say **"speak in English"** → switches to English for the rest of the session
+- Say **"English mein bolo"** → switches to English
+- Say **"English la pesungal"** → switches to English
+
+---
 
 ---
 
