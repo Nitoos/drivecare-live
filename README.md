@@ -51,27 +51,55 @@ https://console.firebase.google.com/project/drivecare-v2/authentication
 ## Local Development (Phase 3)
 
 ```bash
+# 1. Set up ADC (used for Vertex AI + Firestore + Secret Manager)
+gcloud auth application-default login
+
+# 2. Install dependencies
 cd backend
 pip install -r requirements.txt
-uvicorn main:app --reload --port 8080
+
+# 3. Copy env file and enable demo mode
+cp .env.example .env        # DEMO_MODE=true is already set
+
+# 4. (Optional) Seed demo vehicle in Firestore
+python seed_demo.py
+
+# 5. Start the server
+uvicorn fast_api_app:app --reload --port 8080
 ```
 
-Frontend (served by the backend in dev):  
-Open http://localhost:8080
+Frontend is served by the backend.  
+Open http://localhost:8080 — tap **Demo Mode** to skip phone OTP.
 
 ## Deploy (Phase 5)
 
+**Option A — Cloud Build (CI/CD, recommended):**
 ```bash
-# Build and push
-gcloud builds submit --config cloudbuild.yaml .
+# Build, push, and deploy in one step
+gcloud builds submit --config cloudbuild.yaml . --project=drivecare-v2
+```
 
-# Deploy to Cloud Run
-gcloud run deploy drivecare-relay \
-  --image=us-central1-docker.pkg.dev/drivecare-v2/drivecare/relay:latest \
-  --region=us-central1 \
-  --service-account=drivecare-relay@drivecare-v2.iam.gserviceaccount.com \
-  --min-instances=0 --max-instances=10 \
-  --project=drivecare-v2
+**Option B — Local Docker + manual deploy:**
+```bash
+bash infra/deploy.sh
+```
+
+**Cloud Run config applied by both paths:**
+- Region: `us-central1` (required for Gemini Live API)
+- Timeout: 3600 s (WebSocket sessions up to 15 min)
+- Max instances: 1 (InMemorySessionService is not shared across instances)
+- Secrets: `firebase-admin-sdk` mounted as `FIREBASE_ADMIN_SDK_JSON`
+- `DEMO_MODE` is **not set** — judges use Firebase phone OTP in production
+
+**To enable Demo Mode for a specific judge session** (temporary, remove after demo):
+```bash
+gcloud run services update drivecare-relay \
+  --update-env-vars=DEMO_MODE=true \
+  --region=us-central1 --project=drivecare-v2
+# After demo:
+gcloud run services update drivecare-relay \
+  --remove-env-vars=DEMO_MODE \
+  --region=us-central1 --project=drivecare-v2
 ```
 
 ## Teardown
@@ -85,27 +113,31 @@ bash infra/teardown.sh
 ```
 drivecare-live/
 ├── infra/
-│   ├── setup.sh          # idempotent GCP bootstrap
-│   └── teardown.sh       # clean teardown
+│   ├── setup.sh              # idempotent GCP bootstrap
+│   └── teardown.sh           # clean teardown
 ├── backend/
-│   ├── Dockerfile
-│   ├── main.py           # FastAPI app + WebSocket endpoint
-│   ├── agent/
-│   │   ├── runner.py     # ADK InMemoryRunner + LiveRequestQueue
-│   │   ├── system_prompt.py
-│   │   └── tools/        # 5 ADK tool stubs
-│   ├── auth.py           # Firebase token verification
-│   ├── firestore.py      # vehicle profile helpers
-│   └── requirements.txt
+│   ├── Dockerfile            # multi-stage; build context is project root
+│   ├── requirements.txt
+│   ├── .env.example          # copy to .env before running locally
+│   ├── fast_api_app.py       # FastAPI app — auth-gated /ws WebSocket + session endpoint
+│   ├── auth.py               # Firebase token verify + demo bypass
+│   ├── firestore_client.py   # vehicle CRUD helpers
+│   ├── seed_demo.py          # seeds demo-nexon vehicle in Firestore
+│   └── agent/
+│       ├── agent.py          # ADK root_agent (gemini-3.8-live, Aoede voice, 5 tools)
+│       ├── system_prompt.py  # Hinglish + Tanglish bilingual voice instruction
+│       └── tools/
+│           ├── dispatch_roadside.py
+│           ├── find_charger.py
+│           ├── manual_lookup.py
+│           ├── book_service.py
+│           └── file_claim.py     # all mocked stubs
 ├── frontend/
-│   ├── index.html        # PWA shell
-│   ├── app.js            # WebSocket client + mic/camera
+│   ├── index.html            # PWA shell — login + assistant UI
+│   ├── app.js                # WebSocket client, mic 16kHz PCM, 24kHz playback, photo stub
 │   └── manifest.json
 ├── tests/
-│   ├── test_tools.py
-│   ├── test_ws.py
-│   └── eval/cases.json   # ≥15 eval cases
-├── cloudbuild.yaml
+│   └── eval/                 # Phase 4: ≥15 eval cases
 ├── README.md
 └── DECISIONS.md
 ```

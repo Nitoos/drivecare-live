@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DriveCare Live</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap">
+<style>
+/* ── Design tokens (Google / Material Design palette) ───────────── */
+:root {
+  --bg:          #F8F9FA;
+  --surface:     #FFFFFF;
+  --surface-var: #F1F3F4;
+  --border:      #DADCE0;
+  --text:        #202124;
+  --text-2:      #5F6368;
+  --text-3:      #80868B;
+  --g-blue:      #1A73E8;
+  --g-blue-dk:   #1557B0;
+  --g-blue-lt:   #E8F0FE;
+  --g-green:     #34A853;
+  --g-red:       #EA4335;
+  --g-yellow:    #FBBC04;
+  --gem-start:   #4285F4;
+  --gem-end:     #9B59B6;
+  --shadow-sm:   0 1px 2px rgba(60,64,67,.3), 0 1px 3px 1px rgba(60,64,67,.15);
+  --shadow-md:   0 1px 3px rgba(60,64,67,.3), 0 4px 8px 3px rgba(60,64,67,.15);
+  color-scheme: light;
+  font-family: 'Roboto', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); min-height: 100dvh; overflow: hidden; }
+.screen {
+  display: flex;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+  z-index: 0;
+}
+.screen.active {
+  opacity: 1;
+  pointer-events: auto;
+  z-index: 1;
+}
+@keyframes orb-birth {
+  from { transform: scale(0.3); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
+}
+#main-screen.entering #wave-canvas {
+  animation: orb-birth 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   LOGIN SCREEN
+══════════════════════════════════════════════════════════════════ */
+#login-screen {
+  position: fixed; inset: 0;
+  flex-direction: column;
+  background: var(--bg);
+  overflow-y: auto;
+}
+
+/* ── Top navigation ─────────────────────────────────────────────── */
+.topnav {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 max(24px, env(safe-area-inset-left,24px));
+  height: 64px; flex-shrink: 0;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--gem-start), var(--gem-end));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px;
+}
+.brand-name { font-size: 18px; font-weight: 500; color: var(--text); }
+.nav-right { display: flex; align-items: center; gap: 10px; }
+.nav-chip {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 500; color: var(--text-2);
+  border: 1px solid var(--border);
+  border-radius: 20px; padding: 5px 12px;
+  background: var(--surface); white-space: nowrap;
+}
+.chip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--g-green); }
+@media (max-width: 600px) { .nav-chip { display: none; } }
+
+/* ── Hero layout ────────────────────────────────────────────────── */
+.hero {
+  display: flex; align-items: flex-start;
+  gap: 48px;
+  padding: 48px max(32px, env(safe-area-inset-left,32px));
+  max-width: 1100px; margin: 0 auto; width: 100%;
+}
+@media (max-width: 860px) {
+  .hero { flex-direction: column; align-items: center; padding: 32px 20px; gap: 32px; }
+}
+
+/* ── Left panel ─────────────────────────────────────────────────── */
+.hero-left {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column; gap: 28px;
+}
+.gemini-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--g-blue-lt); border-radius: 20px; padding: 6px 14px;
+  font-size: 13px; font-weight: 500; color: var(--g-blue);
+  width: fit-content;
+}
+.headline {
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 400; line-height: 1.2;
+  color: var(--text); letter-spacing: -0.5px;
+}
+.headline strong { font-weight: 700; }
+.headline .accent {
+  background: linear-gradient(90deg, var(--gem-start), var(--gem-end));
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.subheadline {
+  font-size: 15px; line-height: 1.65; color: var(--text-2); max-width: 440px;
+}
+.feature-list { display: flex; flex-direction: column; gap: 14px; }
+.feature-item { display: flex; align-items: flex-start; gap: 12px; }
+.feature-check {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--g-green); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 1px;
+}
+.feature-text { font-size: 14px; color: var(--text-2); line-height: 1.45; }
+.feature-text strong { color: var(--text); font-weight: 500; }
+
+.tech-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.tech-chip {
+  display: flex; align-items: center; gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 20px; padding: 5px 12px;
+  font-size: 12px; font-weight: 500; color: var(--text-2);
+  background: var(--surface);
+}
+.tc-blue   { border-color: #c5d9f8; background: #EEF4FD; color: var(--g-blue); }
+.tc-green  { border-color: #bfe8c8; background: #E6F4EA; color: #137333; }
+.tc-purple { border-color: #d9c8f4; background: #F3EFFE; color: #6B2FBA; }
+
+/* ── Right panel: Login card ─────────────────────────────────────── */
+.hero-right { width: 380px; flex-shrink: 0; }
+@media (max-width: 860px) { .hero-right { width: 100%; max-width: 440px; } }
+
+.login-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-md);
+  padding: 32px;
+  display: flex; flex-direction: column; gap: 20px;
+}
+.login-card-title { font-size: 20px; font-weight: 500; color: var(--text); margin-bottom: 2px; }
+.login-card-sub   { font-size: 13px; color: var(--text-2); }
+
+.field-label {
+  display: block; font-size: 12px; font-weight: 500; color: var(--text-2);
+  margin-bottom: 6px; letter-spacing: 0.03em; text-transform: uppercase;
+}
+input[type="tel"], input[type="text"] {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 15px; font-family: inherit;
+  padding: 12px 14px; outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+input:focus {
+  border-color: var(--g-blue);
+  box-shadow: 0 0 0 3px rgba(26,115,232,0.15);
+}
+input::placeholder { color: var(--text-3); }
+
+.btn-primary {
+  width: 100%; background: var(--g-blue);
+  border: none; border-radius: 8px; cursor: pointer;
+  font-family: inherit; font-size: 14px; font-weight: 500;
+  padding: 12px 20px; color: #fff; letter-spacing: 0.01em;
+  transition: background .2s, box-shadow .2s;
+}
+.btn-primary:hover:not(:disabled)  { background: var(--g-blue-dk); box-shadow: var(--shadow-sm); }
+.btn-primary:active:not(:disabled) { transform: scale(.98); }
+.btn-primary:disabled { background: var(--border); color: var(--text-3); cursor: not-allowed; }
+
+.otp-step { display: none; flex-direction: column; gap: 16px; }
+.otp-step.visible { display: flex; }
+
+.divider {
+  display: flex; align-items: center; gap: 10px;
+  color: var(--text-3); font-size: 12px;
+}
+.divider::before, .divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+.btn-demo {
+  width: 100%; background: var(--g-blue);
+  border: none;
+  border-radius: 8px; cursor: pointer;
+  font-family: inherit; font-size: 14px; font-weight: 500;
+  padding: 12px 20px; color: #fff;
+  transition: background .2s, box-shadow .2s;
+}
+.btn-demo:hover { background: var(--g-blue-dk); box-shadow: var(--shadow-sm); }
+.btn-demo:active { transform: scale(.98); }
+.error-msg { color: var(--g-red); font-size: 12px; min-height: 14px; margin-top: 4px; }
+.hint-text  { font-size: 12px; color: var(--text-3); text-align: center; }
+
+.card-visual {
+  margin: 0 -32px;
+  width: calc(100% + 64px);
+  overflow: hidden;
+  flex-shrink: 0;
+  height: 180px;
+}
+.card-hero-img {
+  width: 100%; height: 100%;
+  object-fit: cover; object-position: center 40%;
+  display: block;
+}
+
+.proof-row {
+  display: flex; align-items: center; justify-content: center;
+  gap: 8px; margin-top: 14px; flex-wrap: wrap;
+  font-size: 12px; color: var(--text-3);
+}
+.proof-sep { color: var(--border); }
+
+/* ── Bottom hackathon ribbon ────────────────────────────────────── */
+.hackathon-banner {
+  background: linear-gradient(90deg, #E8F0FE, #F3EFFE);
+  border-top: 1px solid var(--border);
+  padding: 11px max(32px, env(safe-area-inset-left,32px));
+  display: flex; align-items: center; justify-content: center;
+  gap: 24px; flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.banner-item {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12px; font-weight: 500; color: var(--text-2);
+}
+.g-word span { font-weight: 700; }
+
+/* ══════════════════════════════════════════════════════════════════
+   MAIN ASSISTANT SCREEN — light theme
+══════════════════════════════════════════════════════════════════ */
+#main-screen {
+  position: fixed; inset: 0;
+  flex-direction: column;
+  background: #FFFFFF;
+}
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: max(14px, env(safe-area-inset-top,14px))
+           max(20px, env(safe-area-inset-right,20px))
+           10px
+           max(20px, env(safe-area-inset-left,20px));
+  position: relative; z-index: 10;
+}
+.status-pill {
+  display: flex; align-items: center; gap: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px; padding: 6px 14px;
+  font-size: 13px; font-weight: 500; color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+.status-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--border); flex-shrink: 0;
+  transition: background .3s, box-shadow .3s;
+}
+.status-dot.connected { background: var(--g-green); box-shadow: 0 0 6px rgba(52,168,83,0.4); }
+.status-dot.error     { background: var(--g-red); }
+.vehicle-chip {
+  font-size: 12px; color: var(--text-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px; padding: 6px 14px;
+  max-width: 180px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+}
+.wave-area {
+  flex: 1; position: relative; min-height: 0; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 50%, #F0EEF6 0%, #ECEAF2 50%, #E6E4EC 100%);
+}
+#wave-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.transcript-float {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  padding: 0 max(20px, env(safe-area-inset-left,20px))
+             16px
+             max(20px, env(safe-area-inset-right,20px));
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, transparent, rgba(0,0,0,1) 32%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, rgba(0,0,0,1) 32%);
+}
+.tf-msg {
+  font-size: 14px; line-height: 1.55;
+  padding: 9px 14px; border-radius: 12px;
+  max-width: 88%; text-align: center;
+  transition: opacity .4s;
+}
+.tf-msg.old    { opacity: .30; }
+.tf-msg.latest { opacity: 1; }
+.tf-msg.assistant {
+  background: var(--g-blue-lt);
+  border: 1px solid rgba(26,115,232,0.25);
+  color: var(--g-blue-dk);
+}
+.tf-msg.user {
+  background: var(--surface-var);
+  border: 1px solid var(--border);
+  color: var(--text-2); font-size: 13px;
+}
+.tf-msg.system {
+  background: transparent; border: none;
+  color: var(--text-3); font-size: 12px;
+}
+#photo-preview {
+  position: absolute;
+  top: 12px; right: max(16px, env(safe-area-inset-right,16px));
+  display: none;
+}
+#photo-preview img {
+  width: 54px; height: 54px; border-radius: 10px;
+  object-fit: cover; border: 2px solid var(--g-blue);
+  box-shadow: 0 4px 16px rgba(26,115,232,0.25);
+}
+.controls-bar {
+  display: flex; align-items: center; justify-content: center; gap: 32px;
+  padding: 12px
+           max(32px, env(safe-area-inset-right,32px))
+           max(20px, env(safe-area-inset-bottom,20px))
+           max(32px, env(safe-area-inset-left,32px));
+  background: linear-gradient(to top, #FFFFFF 60%, transparent);
+  position: relative; z-index: 10;
+}
+.mic-btn {
+  width: 76px; height: 76px; border-radius: 50%;
+  border: 2px solid rgba(26,115,232,0.35);
+  background: var(--g-blue-lt);
+  color: var(--g-blue); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; transition: all .25s; position: relative;
+  box-shadow: var(--shadow-sm);
+}
+.mic-btn::before {
+  content: ''; position: absolute; inset: -8px; border-radius: 50%;
+  border: 1px solid rgba(26,115,232,0.08);
+}
+.mic-btn:active { transform: scale(.93); }
+.mic-btn.listening {
+  background: var(--g-blue); border-color: var(--g-blue);
+  box-shadow: 0 0 32px rgba(26,115,232,0.4);
+  animation: mic-pulse 1.6s ease-out infinite; color: #fff;
+}
+@keyframes mic-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(26,115,232,0.5); }
+  65%  { box-shadow: 0 0 0 20px rgba(26,115,232,0); }
+  100% { box-shadow: 0 0 0 0 rgba(26,115,232,0); }
+}
+.icon-btn, .photo-label {
+  width: 48px; height: 48px; border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-2); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 19px; transition: all .2s;
+  box-shadow: var(--shadow-sm);
+}
+.icon-btn:hover, .photo-label:hover {
+  background: var(--surface-var); color: var(--text); border-color: var(--g-blue);
+}
+#photo-input { display: none; }
+.mic-hint {
+  text-align: center; font-size: 12px; color: var(--text-3);
+  letter-spacing: 0.03em; padding-bottom: 4px;
+  position: relative; z-index: 10;
+}
+#transcript {
+  position: absolute; width: 1px; height: 1px;
+  overflow: hidden; clip: rect(0,0,0,0); pointer-events: none;
+}
+.kbd-hint {
+  font-size: 11px; color: var(--text-3); display: none; align-items: center; gap: 2px;
+}
+.kbd {
+  background: var(--surface-var); border: 1px solid var(--border);
+  border-radius: 4px; padding: 1px 5px; font-size: 10px; font-weight: 500;
+  color: var(--text-2);
+}
+@media (min-width: 600px) { .kbd-hint { display: flex; } }
+
+/* ── Tool-use result cards ──────────────────────────────────────── */
+.result-cards {
+  position: absolute; top: 14px; right: max(14px, env(safe-area-inset-right,14px));
+  display: flex; flex-direction: column; gap: 10px;
+  z-index: 5; max-width: 210px; pointer-events: none;
+}
+.result-card {
+  background: rgba(255,255,255,0.97); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 14px;
+  box-shadow: var(--shadow-md);
+  animation: card-in .35s cubic-bezier(.22,1,.36,1) forwards;
+}
+.result-card.dismissing { animation: card-out .28s ease forwards; }
+@keyframes card-in {
+  from { opacity: 0; transform: translateX(20px) scale(.95); }
+  to   { opacity: 1; transform: translateX(0)    scale(1);   }
+}
+@keyframes card-out {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(20px); }
+}
+.card-head {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 7px;
+}
+.card-head-icon { font-size: 15px; line-height: 1; }
+.card-line { font-size: 12px; color: var(--text-2); line-height: 1.5; }
+.card-line + .card-line { margin-top: 1px; }
+.card-line strong { color: var(--text); font-weight: 500; }
+
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     LOGIN SCREEN
+════════════════════════════════════════════════════════════════ -->
+<div id="login-screen" class="screen active">
+
+  <nav class="topnav">
+    <div class="brand">
+      <div class="brand-icon">✦</div>
+      <span class="brand-name">DriveCare</span>
+    </div>
+    <div class="nav-right">
+      <div class="nav-chip"><div class="chip-dot"></div> Google Cloud</div>
+      <div class="nav-chip">✦ Gemini Live</div>
+    </div>
+  </nav>
+
+  <div class="hero">
+
+    <!-- Left: Brand content -->
+    <div class="hero-left">
+
+      <div class="gemini-badge">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L14.5 9.5H22L16 14L18.5 21.5L12 17.5L5.5 21.5L8 14L2 9.5H9.5L12 2Z" fill="#4285F4"/>
+        </svg>
+        Powered by Gemini Live API
+      </div>
+
+      <h1 class="headline">
+        AI Vehicle Care,<br>
+        <strong><span class="accent">Redefined</span></strong>
+      </h1>
+
+      <p class="subheadline">
+        Real-time voice AI on Google Cloud. Instant diagnostics, mechanic dispatch,
+        insurance claims — speak in your native language.
+      </p>
+
+      <div class="feature-list">
+        <div class="feature-item">
+          <div class="feature-check">✓</div>
+          <div class="feature-text">
+            <strong>Gemini Live voice</strong> — sub-5s real-time AI response
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-check">✓</div>
+          <div class="feature-text">
+            <strong>Vision damage analysis</strong> — upload a photo, get repair advice
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-check">✓</div>
+          <div class="feature-text">
+            <strong>Mechanic &amp; EV charger finder</strong> — Google Maps nearby search
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="feature-check">✓</div>
+          <div class="feature-text">
+            <strong>Insurance &amp; roadside dispatch</strong> — file claims, get help fast
+          </div>
+        </div>
+      </div>
+
+      <div class="tech-row">
+        <div class="tech-chip tc-blue">Vertex AI</div>
+        <div class="tech-chip tc-blue">Gemini Live</div>
+        <div class="tech-chip tc-green">Cloud Run</div>
+        <div class="tech-chip tc-green">Firebase Auth</div>
+        <div class="tech-chip tc-purple">Google ADK</div>
+        <div class="tech-chip tc-purple">Vision API</div>
+      </div>
+
+    </div>
+
+    <!-- Right: Login card -->
+    <div class="hero-right">
+      <div class="login-card">
+
+        <div>
+          <div class="login-card-title">Welcome to DriveCare</div>
+          <div class="login-card-sub">Your AI-powered vehicle assistant</div>
+        </div>
+
+        <!-- Hero car image -->
+        <div class="card-visual">
+          <img src="/hero-car.png" alt="AI-powered vehicle" class="card-hero-img">
+        </div>
+
+        <!-- Phone/OTP elements kept in DOM for app.js — hidden from UI -->
+        <div id="phone-step" style="display:none;">
+          <label class="field-label" for="phone-input">Mobile number</label>
+          <input type="tel" id="phone-input" placeholder="+91 98765 43210">
+          <p id="phone-error" class="error-msg"></p>
+          <div id="recaptcha-container" style="margin-top:4px;"></div>
+          <div style="margin-top:16px;">
+            <button class="btn-primary" id="send-otp-btn">Send OTP</button>
+          </div>
+        </div>
+
+        <div id="otp-step" class="otp-step">
+          <div>
+            <label class="field-label" for="otp-input">One-time password</label>
+            <input type="text" id="otp-input" placeholder="Enter 6-digit OTP" maxlength="6">
+            <p id="otp-error" class="error-msg"></p>
+          </div>
+          <button class="btn-primary" id="verify-otp-btn">Verify &amp; Continue</button>
+        </div>
+
+        <button class="btn-primary" id="demo-btn" style="margin-top:4px;">Get Started →</button>
+
+        <p class="hint-text">No account needed · Start instantly</p>
+
+      </div>
+
+      <div class="proof-row">
+        <span>24/7 available</span>
+        <span class="proof-sep">·</span>
+        <span>Native language support</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Footer ribbon -->
+  <div class="hackathon-banner">
+    <div class="banner-item">
+      <span style="color:#4285F4;font-weight:700">G</span><span style="color:#EA4335;font-weight:700">o</span><span style="color:#FBBC04;font-weight:700">o</span><span style="color:#4285F4;font-weight:700">g</span><span style="color:#34A853;font-weight:700">l</span><span style="color:#EA4335;font-weight:700">e</span> Cloud
+    </div>
+    <div class="banner-item">✦ Gemini Live API</div>
+    <div class="banner-item">Agent Development Kit</div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     MAIN ASSISTANT SCREEN
+════════════════════════════════════════════════════════════════ -->
+<div id="main-screen" class="screen">
+
+  <div class="topbar">
+    <div class="status-pill">
+      <span class="status-dot" id="status-dot"></span>
+      <span id="status-label">DriveCare</span>
+    </div>
+    <div class="vehicle-chip" id="vehicle-label">Connecting…</div>
+    <div class="kbd-hint" id="kbd-hint" title="Keyboard shortcuts">
+      <span class="kbd">Space</span> mic &nbsp;·&nbsp; <span class="kbd">Esc</span> end
+    </div>
+  </div>
+
+  <div class="wave-area">
+    <canvas id="wave-canvas"></canvas>
+    <div id="result-cards" class="result-cards"></div>
+    <div class="transcript-float" id="transcript-float"></div>
+    <div id="photo-preview"><img id="photo-img" src="" alt="Uploaded photo"></div>
+  </div>
+
+  <div class="controls-bar">
+    <label class="photo-label" title="Upload damage photo">
+      📷
+      <input type="file" id="photo-input" accept="image/*">
+    </label>
+    <button class="mic-btn" id="mic-btn" title="Tap to speak">🎙️</button>
+    <button class="icon-btn" id="end-btn" title="End session">✕</button>
+  </div>
+  <p class="mic-hint" id="mic-hint">Tap to speak</p>
+
+  <div id="transcript" aria-live="polite"></div>
+
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-auth-compat.min.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

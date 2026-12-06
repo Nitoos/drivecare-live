@@ -1,0 +1,66 @@
+# DriveCare Live — Cloud Build pipeline
+# Triggered by: gcloud builds submit --config cloudbuild.yaml .
+# Build context is the project root (backend/ and frontend/ both needed by the Dockerfile).
+
+substitutions:
+  _REGION: us-central1
+  _REPO: drivecare
+  _SERVICE: drivecare-relay
+
+steps:
+  # 1. Build the Docker image
+  - name: gcr.io/cloud-builders/docker
+    id: build
+    args:
+      - build
+      - -f
+      - backend/Dockerfile
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/relay:$COMMIT_SHA
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/relay:latest
+      - .
+
+  # 2. Push both tags to Artifact Registry
+  - name: gcr.io/cloud-builders/docker
+    id: push
+    waitFor: [build]
+    args:
+      - push
+      - --all-tags
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/relay
+
+  # 3. Deploy to Cloud Run
+  #    - max-instances=1: InMemorySessionService is not shared across instances;
+  #      a single instance avoids session-not-found on the WebSocket upgrade.
+  #    - timeout=3600: Gemini Live sessions can run up to 15 min; Cloud Run's
+  #      default 300 s would kill the WebSocket mid-conversation.
+  #    - DEMO_MODE is intentionally absent — demo bypass is local dev only.
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    id: deploy
+    waitFor: [push]
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/relay:$COMMIT_SHA
+      - --region=${_REGION}
+      - --service-account=${_SERVICE}@$PROJECT_ID.iam.gserviceaccount.com
+      - --min-instances=0
+      - --max-instances=1
+      - --concurrency=80
+      - --timeout=3600
+      - --cpu=1
+      - --memory=512Mi
+      - --set-env-vars=GCP_PROJECT=$PROJECT_ID,LIVE_MODEL=gemini-3.8-live,LIVE_LOCATION=${_REGION}
+      - --allow-unauthenticated
+      # No --set-secrets: Firebase Admin SDK uses ADC (the attached service account).
+      # verify_id_token validates JWTs against Google's public cert endpoint — no key file needed.
+      - --project=$PROJECT_ID
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/relay
+
+options:
+  logging: CLOUD_LOGGING_ONLY

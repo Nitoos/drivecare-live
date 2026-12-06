@@ -1,0 +1,17 @@
+{
+  "name": "DriveCare Live",
+  "short_name": "DriveCare",
+  "description": "Real-time voice AI assistant for Indian vehicle owners",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#6366f1",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%236366f1'/><text x='96' y='140' text-anchor='middle' font-size='120' font-family='system-ui'>&#x1F697;</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
