@@ -8,7 +8,7 @@ logger = logging.getLogger(__name__)
 
 GCP_PROJECT     = os.getenv("GCP_PROJECT", "drivecare-v2")
 VISION_LOCATION = os.getenv("LIVE_LOCATION", "us-central1")
-VISION_MODEL    = os.getenv("VISION_MODEL", "gemini-2.0-flash")
+VISION_MODEL    = os.getenv("VISION_MODEL", "gemini-1.5-flash")
 
 # Prefer a plain Gemini API key (ai.google.dev/aistudio) for vision calls.
 # This avoids needing Vertex AI generateContent access on the project.
