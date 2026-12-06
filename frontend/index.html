@@ -295,6 +295,20 @@ input::placeholder { color: var(--text-3); }
   text-overflow: ellipsis; white-space: nowrap;
   box-shadow: var(--shadow-sm);
 }
+.topbar-right {
+  display: flex; align-items: center; gap: 8px;
+}
+.latency-badge {
+  font-size: 11px; font-weight: 600;
+  color: var(--g-green);
+  background: rgba(52,168,83,0.08);
+  border: 1px solid rgba(52,168,83,0.25);
+  border-radius: 20px; padding: 4px 10px;
+  letter-spacing: 0.02em;
+  transition: opacity .4s;
+}
+.latency-badge.slow { color: var(--g-yellow); border-color: rgba(251,188,4,0.35); background: rgba(251,188,4,0.08); }
+.latency-badge.slower { color: var(--g-red); border-color: rgba(234,67,53,0.3); background: rgba(234,67,53,0.07); }
 .wave-area {
   flex: 1; position: relative; min-height: 0; overflow: hidden;
   background: radial-gradient(ellipse at 50% 50%, #F0EEF6 0%, #ECEAF2 50%, #E6E4EC 100%);
@@ -593,8 +607,11 @@ input::placeholder { color: var(--text-3); }
       <span id="status-label">DriveCare</span>
     </div>
     <div class="vehicle-chip" id="vehicle-label">Connecting…</div>
-    <div class="kbd-hint" id="kbd-hint" title="Keyboard shortcuts">
-      <span class="kbd">Space</span> mic &nbsp;·&nbsp; <span class="kbd">Esc</span> end
+    <div class="topbar-right">
+      <span class="latency-badge" id="latency-badge" hidden>⚡ <span id="latency-ms">—</span></span>
+      <div class="kbd-hint" id="kbd-hint" title="Keyboard shortcuts">
+        <span class="kbd">Space</span> mic &nbsp;·&nbsp; <span class="kbd">Esc</span> end
+      </div>
     </div>
   </div>
 

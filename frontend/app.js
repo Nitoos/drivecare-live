@@ -25,6 +25,7 @@ let isListening = false;
 let isDemoMode = false;
 let speakingTimer  = null;
 let waveViz        = null;
+let userSpeechEndTime = null;
 
 // ─── DOM refs ────────────────────────────────────────────────────────────────
 const loginScreen    = document.getElementById("login-screen");
@@ -50,9 +51,20 @@ const vehicleLabel   = document.getElementById("vehicle-label");
 const waveCanvas          = document.getElementById("wave-canvas");
 const statusLabelEl       = document.getElementById("status-label");
 const resultCards         = document.getElementById("result-cards");
+const latencyBadge        = document.getElementById("latency-badge");
+const latencyMs           = document.getElementById("latency-ms");
 
 function updateStatusLabel(text) {
   if (statusLabelEl) statusLabelEl.textContent = text;
+}
+
+function showLatency(ms) {
+  if (!latencyBadge || !latencyMs) return;
+  latencyMs.textContent = ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`;
+  latencyBadge.classList.remove("slow", "slower");
+  if (ms > 2000) latencyBadge.classList.add("slower");
+  else if (ms > 1000) latencyBadge.classList.add("slow");
+  latencyBadge.hidden = false;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -669,6 +681,8 @@ function handleEvent(event) {
   }
   if (event.inputTranscription?.finished && event.inputTranscription?.text) {
     addMessage("user", event.inputTranscription.text);
+    // Record when user finished speaking — latency clock starts here
+    userSpeechEndTime = Date.now();
   }
 
   const audioParts = [
@@ -678,6 +692,11 @@ function handleEvent(event) {
   let audioFound = 0;
   for (const part of audioParts) {
     if (part.inlineData?.data && part.inlineData?.mimeType?.startsWith("audio/")) {
+      // First audio chunk after user spoke — measure and display latency
+      if (audioFound === 0 && userSpeechEndTime !== null) {
+        showLatency(Date.now() - userSpeechEndTime);
+        userSpeechEndTime = null;
+      }
       audioFound++;
       playPcm(part.inlineData.data);
     }

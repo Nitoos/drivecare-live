@@ -31,9 +31,22 @@ root_agent = Agent(
             voice_config=types.VoiceConfig(
                 prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name="Aoede")
             ),
-            # language_code is a hint; gemini-3.8-live infers the actual language
-            # from the conversation. The system prompt drives the language choice.
+            # en-IN hint helps ASR favour Indian English phonemes and Indian
+            # accent — improves recognition of Tanglish and Hinglish speech.
             language_code="en-IN",
+        ),
+        # Tune VAD for natural Indian conversation: shorter silence window
+        # so the AI responds quickly after the caller pauses, and low
+        # end-of-speech sensitivity to catch trailing Tamil/Hindi syllables.
+        realtime_input_config=types.RealtimeInputConfig(
+            automatic_activity_detection=types.AutomaticActivityDetection(
+                disabled=False,
+                start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_LOW,
+                end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_LOW,
+                silence_duration_ms=600,
+                prefix_padding_ms=200,
+            ),
+            turn_coverage=types.TurnCoverage.TURN_INCLUDES_ALL_INPUT,
         ),
     ),
     instruction=SYSTEM_PROMPT,
