@@ -50,7 +50,7 @@ gcloud run deploy "$SERVICE" \
   --timeout=3600 \
   --cpu=1 \
   --memory=512Mi \
-  --set-env-vars="GCP_PROJECT=${PROJECT},LIVE_MODEL=gemini-3.8-live,LIVE_LOCATION=${REGION},DEMO_MODE=true" \
+  --set-env-vars="GCP_PROJECT=${PROJECT},LIVE_MODEL=gemini-3.8-live,LIVE_LOCATION=${REGION},DEMO_MODE=true,CLOUD_RUN_SERVICE_URL=https://${SERVICE}-plmphdwlwa-uc.a.run.app" \
   --set-secrets="GOOGLE_MAPS_API_KEY=google-maps-api-key:latest,GEMINI_API_KEY=gemini-api-key:latest,DEMO_PASSPHRASE=demo-passphrase:latest" \
   --allow-unauthenticated \
   --project="$PROJECT"

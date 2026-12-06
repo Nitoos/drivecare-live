@@ -53,7 +53,7 @@ steps:
       - --timeout=3600
       - --cpu=1
       - --memory=512Mi
-      - --set-env-vars=GCP_PROJECT=$PROJECT_ID,LIVE_MODEL=gemini-3.8-live,LIVE_LOCATION=${_REGION},DEMO_MODE=true
+      - --set-env-vars=GCP_PROJECT=$PROJECT_ID,LIVE_MODEL=gemini-3.8-live,LIVE_LOCATION=${_REGION},DEMO_MODE=true,CLOUD_RUN_SERVICE_URL=https://${_SERVICE}-plmphdwlwa-uc.a.run.app
       - --set-secrets=GOOGLE_MAPS_API_KEY=google-maps-api-key:latest,GEMINI_API_KEY=gemini-api-key:latest,DEMO_PASSPHRASE=demo-passphrase:latest
       - --allow-unauthenticated
       # Firebase Admin SDK uses ADC (the attached service account) — no key file needed.

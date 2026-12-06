@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 load_dotenv(Path(__file__).parent / ".env")
 
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile, WebSocket, WebSocketDisconnect, Query
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from google.adk.agents.live_request_queue import LiveRequestQueue
 from google.adk.agents.run_config import RunConfig
@@ -32,6 +33,16 @@ session_service = InMemorySessionService()
 runner = Runner(app_name=APP_NAME, agent=root_agent, session_service=session_service)
 
 app = FastAPI(title="DriveCare Live", version="1.0.0")
+
+_CLOUD_RUN_ORIGIN = os.getenv("CLOUD_RUN_SERVICE_URL", "")
+_ALLOWED_ORIGINS = [o for o in [_CLOUD_RUN_ORIGIN, "http://localhost:8080", "http://127.0.0.1:8080"] if o]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 
 
 async def _require_bearer(authorization: str | None) -> dict:
@@ -186,6 +197,10 @@ async def websocket_handler(
                     loc = frame["location"]
                     if isinstance(loc, dict) and "lat" in loc and "lon" in loc:
                         lat, lon = float(loc["lat"]), float(loc["lon"])
+                        import math
+                        if (math.isnan(lat) or math.isinf(lat) or not (-90 <= lat <= 90) or
+                                math.isnan(lon) or math.isinf(lon) or not (-180 <= lon <= 180)):
+                            continue
                         existing.state["location"] = {"lat": lat, "lon": lon}
                         # Reverse geocode for human-readable address (best-effort).
                         try:
@@ -214,8 +229,13 @@ async def websocket_handler(
 
                 if "blob" in frame:
                     b = frame["blob"]
-                    data = base64.b64decode(b["data"])
+                    raw_b64 = b.get("data", "")
+                    if len(raw_b64) > 2 * 1024 * 1024:  # ~1.5 MB decoded max
+                        continue
                     mime = b.get("mimeType", "audio/pcm;rate=16000")
+                    if mime not in {"audio/pcm;rate=16000", "audio/pcm"}:
+                        continue
+                    data = base64.b64decode(raw_b64)
                     queue.send_realtime(types.Blob(mime_type=mime, data=data))
 
                 elif "content" in frame:
@@ -226,8 +246,9 @@ async def websocket_handler(
                         if "text" in p
                     ]
                     if parts:
+                        # Always force role="user" — clients must never inject model-role turns.
                         queue.send_content(
-                            types.Content(role=c.get("role", "user"), parts=parts)
+                            types.Content(role="user", parts=parts)
                         )
 
                 elif "activity_start" in frame:

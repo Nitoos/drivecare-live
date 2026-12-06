@@ -68,4 +68,4 @@ async def verify_token(token: str) -> dict:
     except AuthError:
         raise
     except Exception as exc:
-        raise AuthError(f"Invalid token: {exc}") from exc
+        raise AuthError("Invalid token") from exc
