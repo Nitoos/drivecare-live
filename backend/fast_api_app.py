@@ -21,7 +21,7 @@ from google.adk.sessions import InMemorySessionService
 from google.genai import types
 
 from agent.agent import root_agent
-from agent.tools.google_places import reverse_geocode_address, reverse_geocode_state, state_to_language_hint
+from agent.tools.google_places import reverse_geocode_address
 from auth import AuthError, verify_token
 from firestore_client import get_user_vehicles, get_service_history
 from vision import analyze_vehicle_photo
@@ -187,16 +187,9 @@ async def websocket_handler(
                     if isinstance(loc, dict) and "lat" in loc and "lon" in loc:
                         lat, lon = float(loc["lat"]), float(loc["lon"])
                         existing.state["location"] = {"lat": lat, "lon": lon}
-                        # Reverse geocode for language hint + human-readable address (best-effort).
+                        # Reverse geocode for human-readable address (best-effort).
                         try:
-                            state_name, address = await asyncio.gather(
-                                reverse_geocode_state(lat, lon),
-                                reverse_geocode_address(lat, lon),
-                                return_exceptions=True,
-                            )
-                            if isinstance(state_name, str):
-                                hint = state_to_language_hint(state_name)
-                                existing.state["language_hint"] = hint
+                            address = await reverse_geocode_address(lat, lon)
                             if isinstance(address, str):
                                 existing.state["address"] = address
                                 # Push the address into the live conversation as a
