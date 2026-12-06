@@ -65,7 +65,9 @@ Key variables:
 |---|---|---|
 | `GCP_PROJECT` | Yes | GCP project ID (`drivecare-v2`) |
 | `DEMO_MODE` | Dev only | Set `true` to skip phone OTP auth |
+| `DEMO_PASSPHRASE` | Dev only | Passphrase required when `DEMO_MODE=true`; set a strong value |
 | `GOOGLE_MAPS_API_KEY` | Optional | Enables real mechanic/charger search; falls back to stub data if unset |
+| `GEMINI_API_KEY` | Optional | AI Studio key for vision analysis; falls back to Vertex AI if unset |
 | `FIREBASE_ADMIN_SDK_JSON` | Optional | Service account JSON string; uses ADC if unset |
 
 ### 4. (Optional) Seed a demo vehicle in Firestore
@@ -88,10 +90,11 @@ The frontend is served by the backend. Open **http://localhost:8080**.
 
 ## Running a Demo Session
 
-1. Open **http://localhost:8080** in Chrome
-2. Click **Demo Mode** on the login screen (skips Firebase phone OTP)
-3. Allow microphone access when prompted
-4. Click the mic button (or press **Space**) and start talking
+1. Open the app in Chrome
+2. Click **Get Started (Demo)** on the login screen
+3. Enter the demo passphrase when prompted (shared separately — not stored in this repo)
+4. Allow microphone access when prompted
+5. Click the mic button (or press **Space**) and start talking
 
 **Example voice flows to test:**
 
@@ -214,7 +217,8 @@ Say *"speak in English"* at any time to switch to English for the rest of the se
 
 ## Security Notes
 
-- `DEMO_MODE=true` is enforced server-side only — the env var must be set on the server; the client `"demo-bypass"` token is rejected if the server flag is not set.
+- `DEMO_MODE=true` is enforced server-side only — the env var must be set on the server; the client token is rejected if the server flag is not set.
+- Demo access requires a passphrase (`DEMO_PASSPHRASE`) checked with constant-time comparison — share it with judges out-of-band, never commit it to this repo.
 - Firebase tokens are verified with `check_revoked=True` — revoked tokens are rejected immediately.
 - Google Maps API key is read from an environment variable and never logged or returned to clients.
 - All tool results and user messages are treated as untrusted input.
