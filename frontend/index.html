@@ -407,6 +407,20 @@ input::placeholder { color: var(--text-3); }
 }
 @media (min-width: 600px) { .kbd-hint { display: flex; } }
 
+/* ── Language toggle ────────────────────────────────────────────── */
+.lang-toggle {
+  display: flex; align-items: center; gap: 2px;
+  background: var(--surface-var); border: 1px solid var(--border);
+  border-radius: 8px; padding: 2px; margin-left: 4px;
+}
+.lang-btn {
+  background: none; border: none; border-radius: 6px;
+  font-size: 11px; font-weight: 500; color: var(--text-2);
+  padding: 3px 7px; cursor: pointer; transition: background .15s, color .15s;
+}
+.lang-btn:hover { background: var(--border); color: var(--text); }
+.lang-btn.active { background: var(--g-blue); color: #fff; }
+
 /* ── Tool-use result cards ──────────────────────────────────────── */
 .result-cards {
   position: absolute; top: 14px; right: max(14px, env(safe-area-inset-right,14px));
@@ -595,6 +609,12 @@ input::placeholder { color: var(--text-3); }
     <div class="vehicle-chip" id="vehicle-label">Connecting…</div>
     <div class="kbd-hint" id="kbd-hint" title="Keyboard shortcuts">
       <span class="kbd">Space</span> mic &nbsp;·&nbsp; <span class="kbd">Esc</span> end
+    </div>
+    <div class="lang-toggle" id="lang-toggle" title="Response language">
+      <button class="lang-btn active" data-lang="auto">Auto</button>
+      <button class="lang-btn" data-lang="english">EN</button>
+      <button class="lang-btn" data-lang="hinglish">HI</button>
+      <button class="lang-btn" data-lang="tanglish">TA</button>
     </div>
   </div>
 

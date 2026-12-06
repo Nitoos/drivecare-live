@@ -913,5 +913,30 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+// ─── Language toggle ──────────────────────────────────────────────────────────
+const langToggle = document.getElementById("lang-toggle");
+const langMessages = {
+  english:  "Respond in plain English for the rest of this session, regardless of what language the caller uses.",
+  hinglish: "Respond in Hinglish (Hindi-English mix) for the rest of this session. Use natural Hindi phrases like 'aapki gaadi mein', 'koi baat nahi', 'main check karta hoon'.",
+  tanglish: "Respond in Tanglish (Tamil-English mix) for the rest of this session. Use natural Tamil phrases like 'ungal caaru-la', 'enna achu', 'konjam wait pannunga', 'sari sari'.",
+};
+if (langToggle) {
+  langToggle.addEventListener("click", (e) => {
+    const btn = e.target.closest(".lang-btn");
+    if (!btn) return;
+    langToggle.querySelectorAll(".lang-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const lang = btn.dataset.lang;
+    if (lang !== "auto" && ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({
+        content: {
+          role: "user",
+          parts: [{ text: `[LANGUAGE PREFERENCE: ${langMessages[lang]}]` }],
+        },
+      }));
+    }
+  });
+}
+
 // ─── Boot ─────────────────────────────────────────────────────────────────────
 initFirebase();
