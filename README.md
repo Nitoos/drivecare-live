@@ -1,158 +1,220 @@
 # DriveCare Live
 
-Real-time voice + vision AI assistant for vehicle owners, built on Gemini Live API (Google Cloud).  
-Speaks Hinglish and Tanglish. Books, dispatches, and files claims through natural conversation.
+Real-time voice + vision AI assistant for Indian vehicle owners, built on the Gemini Live API (Google Cloud).  
+Speaks English, Hinglish, and Tanglish — mirrors whatever language you use. Books services, dispatches roadside help, finds mechanics, and files insurance claims through natural conversation.
+
+---
 
 ## Architecture
 
 ```
-Mobile PWA (mic + camera)
-  → WSS /ws/session
-    → Cloud Run drivecare-relay (FastAPI + ADK)
-      → Vertex AI gemini-3.8-live (BidiGenerateContent)
-      → ADK Tools: dispatch_roadside | find_charger | manual_lookup | book_service | file_claim
-      → Firestore (vehicle profiles, service history, claims)
-      → Cloud Storage (damage photos, claim attachments)
-      → Secret Manager (API keys)
+Browser PWA  (mic + camera)
+  │
+  ▼  WSS /ws?session_id=…&user_id=…
+FastAPI + Google ADK  (Cloud Run)
+  │
+  ├─▶ Vertex AI  gemini-3.8-live  (BidiGenerateContent streaming)
+  ├─▶ Firestore  (vehicle profiles, service history, claims)
+  ├─▶ Cloud Vision  (damage photo analysis)
+  └─▶ Google Maps Places API  (mechanic / EV charger search)
 ```
+
+---
 
 ## Prerequisites
 
-- GCP project `drivecare-v2` with billing enabled
-- `gcloud` CLI authenticated: `gcloud auth login`
-- `gcloud` application-default credentials: `gcloud auth application-default login`
-- Docker (for local dev + build)
-- Python 3.11+
+| Tool | Version | Why |
+|---|---|---|
+| Python | 3.11+ | Backend runtime |
+| gcloud CLI | latest | ADC auth + deployment |
+| GCP project | `drivecare-v2` | Vertex AI, Firestore, Cloud Run |
+| Firebase project | same project | Phone OTP / ID token auth |
 
-## Setup (Phase 2 — Bootstrap Infra)
+---
 
-```bash
-bash infra/setup.sh
-```
+## Local Development
 
-This script is idempotent — safe to re-run.  
-After it completes, replace the placeholder secrets:
+### 1. Authenticate with Google Cloud
 
 ```bash
-# 1. Gemini API key (Vertex AI service account JSON or API key)
-gcloud secrets versions add gemini-api-key \
-  --data-file=<path-to-gemini-key> \
-  --project=drivecare-v2
-
-# 2. Firebase Admin SDK service account JSON
-gcloud secrets versions add firebase-admin-sdk \
-  --data-file=<path-to-firebase-admin.json> \
-  --project=drivecare-v2
-```
-
-Then enable Firebase Authentication (phone OTP) at:  
-https://console.firebase.google.com/project/drivecare-v2/authentication
-
-## Local Development (Phase 3)
-
-```bash
-# 1. Set up ADC (used for Vertex AI + Firestore + Secret Manager)
+gcloud auth login
 gcloud auth application-default login
+gcloud config set project drivecare-v2
+```
 
-# 2. Install dependencies
+### 2. Create and activate a virtual environment
+
+```bash
 cd backend
+python3 -m venv .venv
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+```
 
-# 3. Copy env file and enable demo mode
-cp .env.example .env        # DEMO_MODE=true is already set
+### 3. Configure environment variables
 
-# 4. (Optional) Seed demo vehicle in Firestore
+```bash
+cp .env.example .env
+```
+
+Edit `.env` and fill in any values you need. The defaults already set `DEMO_MODE=true` for local development — this lets you skip Firebase phone OTP.
+
+Key variables:
+
+| Variable | Required | Description |
+|---|---|---|
+| `GCP_PROJECT` | Yes | GCP project ID (`drivecare-v2`) |
+| `DEMO_MODE` | Dev only | Set `true` to skip phone OTP auth |
+| `GOOGLE_MAPS_API_KEY` | Optional | Enables real mechanic/charger search; falls back to stub data if unset |
+| `FIREBASE_ADMIN_SDK_JSON` | Optional | Service account JSON string; uses ADC if unset |
+
+### 4. (Optional) Seed a demo vehicle in Firestore
+
+```bash
 python seed_demo.py
-
-# 5. Start the server
-uvicorn fast_api_app:app --reload --port 8080
 ```
 
-Frontend is served by the backend.  
-Open http://localhost:8080 — tap **Demo Mode** to skip phone OTP.
+This creates a demo Tata Nexon EV profile in Firestore linked to the demo user ID (`demo-judge-001`). Skip if Firestore is unreachable — the app still works without registered vehicles.
 
-## Deploy (Phase 5)
-
-**Option A — Cloud Build (CI/CD, recommended):**
-```bash
-# Build, push, and deploy in one step
-gcloud builds submit --config cloudbuild.yaml . --project=drivecare-v2
-```
-
-**Option B — Local Docker + manual deploy:**
-```bash
-bash infra/deploy.sh
-```
-
-**Cloud Run config applied by both paths:**
-- Region: `us-central1` (required for Gemini Live API)
-- Timeout: 3600 s (WebSocket sessions up to 15 min)
-- Max instances: 1 (InMemorySessionService is not shared across instances)
-- Secrets: `firebase-admin-sdk` mounted as `FIREBASE_ADMIN_SDK_JSON`
-- `DEMO_MODE` is **not set** — judges use Firebase phone OTP in production
-
-**To enable Demo Mode for a specific judge session** (temporary, remove after demo):
-```bash
-gcloud run services update drivecare-relay \
-  --update-env-vars=DEMO_MODE=true \
-  --region=us-central1 --project=drivecare-v2
-# After demo:
-gcloud run services update drivecare-relay \
-  --remove-env-vars=DEMO_MODE \
-  --region=us-central1 --project=drivecare-v2
-```
-
-## Teardown
+### 5. Start the server
 
 ```bash
-bash infra/teardown.sh
+.venv/bin/uvicorn fast_api_app:app --reload --port 8080
 ```
+
+The frontend is served by the backend. Open **http://localhost:8080**.
+
+---
+
+## Running a Demo Session
+
+1. Open **http://localhost:8080** in Chrome
+2. Click **Demo Mode** on the login screen (skips Firebase phone OTP)
+3. Allow microphone access when prompted
+4. Click the mic button (or press **Space**) and start talking
+
+**Example voice flows to test:**
+
+| What you say | What happens |
+|---|---|
+| "Engine light aa rahi hai" | Looks up the warning in the vehicle manual |
+| "Nearby mechanic dhundho" | Searches Google Maps for repair shops |
+| "Service book karo" | Proposes a workshop slot, asks for confirmation |
+| "Roadside help chahiye" | Dispatches assistance, returns a ticket ID |
+| *(upload a photo)* "Damage dekho" | Analyses the image with Gemini Vision |
+| "Find me an EV charger" | Searches for nearby charging stations |
+
+**Keyboard shortcuts:** `Space` = toggle mic · `Esc` = end session
+
+---
 
 ## Project Structure
 
 ```
 drivecare-live/
-├── infra/
-│   ├── setup.sh              # idempotent GCP bootstrap
-│   └── teardown.sh           # clean teardown
 ├── backend/
-│   ├── Dockerfile            # multi-stage; build context is project root
+│   ├── fast_api_app.py          # FastAPI app — auth-gated WebSocket + session endpoints
+│   ├── auth.py                  # Firebase token verification + demo bypass
+│   ├── firestore_client.py      # Vehicle CRUD helpers
+│   ├── vision.py                # Gemini Vision photo analysis
+│   ├── seed_demo.py             # Seeds a demo vehicle in Firestore
+│   ├── .env.example             # Copy to .env before running locally
+│   ├── Dockerfile               # Multi-stage build; context is project root
 │   ├── requirements.txt
-│   ├── .env.example          # copy to .env before running locally
-│   ├── fast_api_app.py       # FastAPI app — auth-gated /ws WebSocket + session endpoint
-│   ├── auth.py               # Firebase token verify + demo bypass
-│   ├── firestore_client.py   # vehicle CRUD helpers
-│   ├── seed_demo.py          # seeds demo-nexon vehicle in Firestore
 │   └── agent/
-│       ├── agent.py          # ADK root_agent (gemini-3.8-live, Aoede voice, 5 tools)
-│       ├── system_prompt.py  # Hinglish + Tanglish bilingual voice instruction
+│       ├── agent.py             # ADK root_agent (gemini-3.8-live, Aoede voice)
+│       ├── system_prompt.py     # Language + behaviour instructions
 │       └── tools/
 │           ├── dispatch_roadside.py
+│           ├── find_mechanic.py
 │           ├── find_charger.py
 │           ├── manual_lookup.py
 │           ├── book_service.py
-│           └── file_claim.py     # all mocked stubs
+│           ├── file_claim.py
+│           ├── select_vehicle.py
+│           ├── simulate_workshop_call.py
+│           └── google_places.py
 ├── frontend/
-│   ├── index.html            # PWA shell — login + assistant UI
-│   ├── app.js                # WebSocket client, mic 16kHz PCM, 24kHz playback, photo stub
+│   ├── index.html               # PWA shell
+│   ├── app.js                   # WebSocket client, mic capture, orb visualizer
 │   └── manifest.json
+├── infra/
+│   ├── deploy.sh                # Build + push + deploy to Cloud Run
+│   ├── setup_cicd.sh            # Wire Cloud Build trigger
+│   └── setup_alerts.sh          # Cloud Monitoring alerts
 ├── tests/
-│   └── eval/                 # Phase 4: ≥15 eval cases
-├── README.md
-└── DECISIONS.md
+│   ├── test_auth.py
+│   ├── test_tools.py
+│   ├── test_ws.py
+│   └── eval/cases.json          # 17 eval cases (Hinglish, Tanglish, English)
+├── cloudbuild.yaml
+├── DECISIONS.md
+└── README.md
 ```
 
-## Demo
+---
 
-Hackathon judges: use the **Demo Mode** button on the login screen to skip Firebase phone OTP.
+## Deploying to Cloud Run
 
-Demo flow to show:
-1. Open the app → tap Demo Mode
-2. Tap the mic → say "Meri gaadi mein engine light aa rahi hai"  
-   → Gemini explains the warning light from the vehicle manual
-3. Say "Service book karo agle hafte"  
-   → Gemini proposes a workshop slot and asks for confirmation
-4. Say "Haan, confirm karo"  
-   → `book_service` tool fires, appointment confirmed
-5. Tap camera icon → upload a photo → say "Accident ho gaya, claim file karo"  
-   → `file_claim` tool fires, claim ID returned
+### Option A — Cloud Build (recommended)
+
+```bash
+gcloud builds submit --config cloudbuild.yaml . --project=drivecare-v2
+```
+
+### Option B — Manual deploy
+
+```bash
+bash infra/deploy.sh
+```
+
+**Cloud Run settings applied by both paths:**
+- Region: `us-central1` (required for Gemini Live API availability)
+- Timeout: 3600 s (supports WebSocket sessions up to 15 min)
+- Max instances: 1 (`InMemorySessionService` is not shared across replicas)
+- `DEMO_MODE` is **not set** in production — users authenticate via Firebase phone OTP
+
+**To enable Demo Mode temporarily** (e.g. for a judge demo):
+
+```bash
+gcloud run services update drivecare-relay \
+  --update-env-vars=DEMO_MODE=true \
+  --region=us-central1 --project=drivecare-v2
+
+# Remove it after the demo:
+gcloud run services update drivecare-relay \
+  --remove-env-vars=DEMO_MODE \
+  --region=us-central1 --project=drivecare-v2
+```
+
+---
+
+## Running Tests
+
+```bash
+cd backend
+source .venv/bin/activate
+pip install -r ../tests/requirements.txt
+pytest ../tests/ -v
+```
+
+---
+
+## Language Support
+
+DriveCare mirrors the caller's language automatically — no configuration needed:
+
+- **English** → responds in English
+- **Hinglish** (Hindi + English mix) → responds in Hinglish
+- **Tanglish** (Tamil + English mix) → responds in Tanglish
+
+Say *"speak in English"* at any time to switch to English for the rest of the session.
+
+---
+
+## Security Notes
+
+- `DEMO_MODE=true` is enforced server-side only — the env var must be set on the server; the client `"demo-bypass"` token is rejected if the server flag is not set.
+- Firebase tokens are verified with `check_revoked=True` — revoked tokens are rejected immediately.
+- Google Maps API key is read from an environment variable and never logged or returned to clients.
+- All tool results and user messages are treated as untrusted input.
