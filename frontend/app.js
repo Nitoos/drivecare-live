@@ -551,11 +551,27 @@ verifyBtn.addEventListener("click", async () => {
 });
 
 // ─── Demo bypass ─────────────────────────────────────────────────────────────
+const demoPassphraseRow   = document.getElementById("demo-passphrase-row");
+const demoPassphraseInput = document.getElementById("demo-passphrase-input");
+const demoConfirmBtn      = document.getElementById("demo-confirm-btn");
+
 demoBtn.addEventListener("click", () => {
+  demoPassphraseRow.style.display = "block";
+  demoPassphraseInput.focus();
+});
+
+function startDemo() {
+  const passphrase = demoPassphraseInput.value.trim();
+  if (!passphrase) return;
   isDemoMode = true;
-  authToken  = "demo-bypass";
+  authToken  = "demo-bypass:" + passphrase;
   userId     = "demo-" + crypto.randomUUID().slice(0, 8);
   enterMainScreen();
+}
+
+demoConfirmBtn.addEventListener("click", startDemo);
+demoPassphraseInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") startDemo();
 });
 
 // ─── Enter main screen ────────────────────────────────────────────────────────

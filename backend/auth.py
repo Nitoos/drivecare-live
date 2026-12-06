@@ -1,7 +1,9 @@
 import os
 import asyncio
+import hmac
 
 DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
+DEMO_PASSPHRASE = os.getenv("DEMO_PASSPHRASE", "")
 DEMO_UID = "demo-judge-001"
 
 _firebase_app = None
@@ -45,10 +47,15 @@ async def verify_token(token: str) -> dict:
     Returns a user dict with 'uid' and optionally 'phone'.
     Raises AuthError on failure.
     """
-    if token == "demo-bypass":
-        if DEMO_MODE:
-            return {"uid": DEMO_UID, "demo": True}
-        raise AuthError("Demo mode is not enabled on this server")
+    if token.startswith("demo-bypass:"):
+        if not DEMO_MODE:
+            raise AuthError("Demo mode is not enabled on this server")
+        provided = token[len("demo-bypass:"):]
+        if not DEMO_PASSPHRASE:
+            raise AuthError("Demo passphrase not configured on this server")
+        if not hmac.compare_digest(provided, DEMO_PASSPHRASE):
+            raise AuthError("Invalid demo passphrase")
+        return {"uid": DEMO_UID, "demo": True}
 
     _get_firebase_app()
     try:

@@ -551,7 +551,12 @@ input::placeholder { color: var(--text-3); }
           <button class="btn-primary" id="verify-otp-btn">Verify &amp; Continue</button>
         </div>
 
-        <button class="btn-primary" id="demo-btn" style="margin-top:4px;">Get Started →</button>
+        <button class="btn-demo" id="demo-btn" style="margin-top:4px;">Get Started (Demo) →</button>
+
+        <div id="demo-passphrase-row" style="display:none; margin-top:10px; display:none;">
+          <input type="password" id="demo-passphrase-input" placeholder="Enter demo passphrase" autocomplete="off" style="margin-bottom:8px;">
+          <button class="btn-primary" id="demo-confirm-btn">Enter Demo →</button>
+        </div>
 
         <p class="hint-text">No account needed · Start instantly</p>
 
