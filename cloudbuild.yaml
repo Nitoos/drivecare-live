@@ -54,9 +54,9 @@ steps:
       - --cpu=1
       - --memory=512Mi
       - --set-env-vars=GCP_PROJECT=$PROJECT_ID,LIVE_MODEL=gemini-3.8-live,LIVE_LOCATION=${_REGION}
+      - --set-secrets=GOOGLE_MAPS_API_KEY=google-maps-api-key:latest
       - --allow-unauthenticated
-      # No --set-secrets: Firebase Admin SDK uses ADC (the attached service account).
-      # verify_id_token validates JWTs against Google's public cert endpoint — no key file needed.
+      # Firebase Admin SDK uses ADC (the attached service account) — no key file needed.
       - --project=$PROJECT_ID
 
 images:
