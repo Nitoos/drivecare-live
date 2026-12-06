@@ -50,7 +50,7 @@ gcloud run deploy "$SERVICE" \
   --timeout=3600 \
   --cpu=1 \
   --memory=512Mi \
-  --set-env-vars="GCP_PROJECT=${PROJECT},LIVE_MODEL=gemini-3.8-live,LIVE_LOCATION=${REGION}" \
+  --set-env-vars="GCP_PROJECT=${PROJECT},LIVE_MODEL=gemini-3.8-live,LIVE_LOCATION=${REGION},DEMO_MODE=true" \
   --set-secrets="GOOGLE_MAPS_API_KEY=google-maps-api-key:latest" \
   --allow-unauthenticated \
   --project="$PROJECT"
