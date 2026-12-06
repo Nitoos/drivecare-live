@@ -55,7 +55,7 @@ async def verify_token(token: str) -> dict:
         from firebase_admin import auth as firebase_auth
         loop = asyncio.get_event_loop()
         decoded = await loop.run_in_executor(
-            None, firebase_auth.verify_id_token, token
+            None, lambda: firebase_auth.verify_id_token(token, check_revoked=True)
         )
         return {"uid": decoded["uid"], "phone": decoded.get("phone_number")}
     except AuthError:
